@@ -10,6 +10,15 @@ export interface CruiseData {
   capacityLeft: number;
 }
 
+export interface CreateCustomCruiseInput {
+  cruiseLine: string;
+  ship: string;
+  destination: string;
+  nights: number;
+  adultFare: number;
+  capacityLeft: number;
+}
+
 export interface PassengerInputData {
   age: number;
   services?: {
@@ -71,6 +80,17 @@ export async function fetchCruises(): Promise<CruiseData[]> {
   return data.data;
 }
 
+export async function createCustomCruise(input: CreateCustomCruiseInput): Promise<CruiseData> {
+  const res = await fetch(`${API_BASE}/cruises/custom`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || 'Failed to create custom cruise specification.');
+  return data.data;
+}
+
 export async function requestQuote(
   cruiseId: string,
   passengers: PassengerInputData[],
@@ -116,7 +136,7 @@ export async function fetchBookingByReference(reference: string): Promise<any> {
   return data.data;
 }
 
-/* Admin API Helpers (Stretch Goal) */
+/* Admin API Helpers */
 
 export async function fetchAdminConfigRules(): Promise<any> {
   const res = await fetch(`${API_BASE}/admin/rules`);

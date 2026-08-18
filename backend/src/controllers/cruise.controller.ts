@@ -26,6 +26,31 @@ export class CruiseController {
       next(error);
     }
   }
+
+  /**
+   * Post handler for creating a custom cruise according to customer specification.
+   */
+  async createCustomCruise(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { cruiseLine, ship, destination, nights, adultFare, capacityLeft } = req.body;
+      const createdCruise = await cruiseService.createCustomCruise({
+        cruiseLine,
+        ship,
+        destination,
+        nights,
+        adultFare,
+        capacityLeft,
+      });
+
+      res.status(201).json({
+        success: true,
+        data: createdCruise,
+        message: `Custom cruise ${createdCruise.ship} successfully created!`,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const cruiseController = new CruiseController();

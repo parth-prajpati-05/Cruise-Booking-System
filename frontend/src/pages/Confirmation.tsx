@@ -11,6 +11,7 @@ export const Confirmation: React.FC<ConfirmationProps> = ({ bookingData, onReset
   const [retrievedBooking, setRetrievedBooking] = useState<any | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const activeBooking = retrievedBooking || bookingData;
 
@@ -24,9 +25,17 @@ export const Confirmation: React.FC<ConfirmationProps> = ({ bookingData, onReset
       const data = await fetchBookingByReference(lookupRef.trim());
       setRetrievedBooking(data);
     } catch (err: any) {
-      setLookupError(err.message || 'Reference not found.');
+      setLookupError(err.message || 'Reference code not found in system database.');
     } finally {
       setSearching(false);
+    }
+  };
+
+  const handleCopyCode = () => {
+    if (activeBooking?.bookingReference) {
+      navigator.clipboard.writeText(activeBooking.bookingReference);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
     }
   };
 
@@ -35,11 +44,11 @@ export const Confirmation: React.FC<ConfirmationProps> = ({ bookingData, onReset
 
   return (
     <div>
-      {/* Reference Lookup Bar */}
-      <div className="card" style={{ marginBottom: '2rem', padding: '1.25rem' }}>
-        <form onSubmit={handleLookup} style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-          <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-            Lookup Existing Reference:
+      {/* Reference Lookup Tool */}
+      <div className="card" style={{ marginBottom: '2rem', padding: '1.25rem 1.75rem' }}>
+        <form onSubmit={handleLookup} style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-sub)', whiteSpace: 'nowrap' }}>
+            🔍 Retrieve Any Existing Booking Snapshot:
           </label>
           <input
             type="text"
@@ -47,10 +56,10 @@ export const Confirmation: React.FC<ConfirmationProps> = ({ bookingData, onReset
             placeholder="e.g. CRZ-2026-X89K2P"
             value={lookupRef}
             onChange={(e) => setLookupRef(e.target.value.toUpperCase())}
-            style={{ textTransform: 'uppercase', maxWidth: '260px' }}
+            style={{ textTransform: 'uppercase', maxWidth: '280px', fontWeight: 700, letterSpacing: '0.05em' }}
           />
           <button type="submit" className="btn btn-secondary" disabled={searching}>
-            {searching ? 'Searching...' : 'Retrieve Booking'}
+            {searching ? 'Searching...' : 'Lookup Reference'}
           </button>
           {retrievedBooking && (
             <button
@@ -61,73 +70,125 @@ export const Confirmation: React.FC<ConfirmationProps> = ({ bookingData, onReset
                 setLookupRef('');
               }}
             >
-              Back to Current Confirmation
+              Back to Current Ticket
             </button>
           )}
         </form>
         {lookupError && (
-          <div style={{ color: 'var(--accent-rose)', fontSize: '0.85rem', marginTop: '0.5rem' }}>
-            {lookupError}
+          <div style={{ color: 'var(--rose-accent)', fontSize: '0.85rem', marginTop: '0.6rem' }}>
+            ⚠️ {lookupError}
           </div>
         )}
       </div>
 
-      {/* Confirmation Hero Card */}
-      <div className="card" style={{ textAlign: 'center', padding: '3rem 2rem', marginBottom: '2rem', border: '1px solid var(--accent-emerald)' }}>
-        <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(16, 185, 129, 0.2)', color: 'var(--accent-emerald)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem auto', fontSize: '2rem' }}>
+      {/* Ticket Receipt Hero */}
+      <div className="ticket-card" style={{ padding: '3.5rem 2rem', marginBottom: '2.5rem', textAlign: 'center' }}>
+        <div
+          style={{
+            width: '72px',
+            height: '72px',
+            borderRadius: '50%',
+            background: 'rgba(16, 185, 129, 0.2)',
+            color: 'var(--emerald-accent)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 1.25rem auto',
+            fontSize: '2.5rem',
+            border: '2px solid var(--emerald-accent)',
+            boxShadow: '0 0 30px var(--emerald-glow)',
+          }}
+        >
           ✓
         </div>
-        <span className="badge badge-emerald" style={{ marginBottom: '1rem' }}>RESERVATION CONFIRMED</span>
-        <h1 style={{ fontSize: '2.2rem', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-          Booking Confirmed & Capacity Locked
+
+        <span className="badge badge-emerald" style={{ marginBottom: '1.25rem' }}>
+          ✨ RESERVATION CONFIRMED & CAPACITY LOCKED
+        </span>
+
+        <h1 style={{ fontSize: '2.5rem', color: '#fff', marginBottom: '0.5rem' }}>
+          Official Cruise Boarding Ticket
         </h1>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
-          Your cruise reservation has been successfully booked. Please save your reference code below.
+        <p style={{ color: 'var(--text-sub)', fontSize: '1.05rem', marginBottom: '2rem' }}>
+          Your cruise reservation has been securely committed to our database.
         </p>
 
-        <div style={{ background: 'rgba(15, 23, 42, 0.8)', border: '2px dashed var(--accent-cyan)', padding: '1.25rem 2rem', borderRadius: 'var(--radius-md)', display: 'inline-block' }}>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>CUSTOMER REFERENCE CODE</span>
-          <strong style={{ fontSize: '2.2rem', color: 'var(--accent-cyan)', letterSpacing: '0.1em' }}>
+        {/* Big Bold Reference Badge */}
+        <div
+          style={{
+            background: 'rgba(3, 7, 18, 0.9)',
+            border: '2px dashed var(--cyan-accent)',
+            padding: '1.5rem 2.5rem',
+            borderRadius: '16px',
+            display: 'inline-block',
+            boxShadow: '0 0 30px var(--cyan-glow)',
+          }}
+        >
+          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+            UNIQUE BOOKING REFERENCE CODE
+          </span>
+          <strong style={{ fontSize: '2.5rem', color: 'var(--cyan-accent)', letterSpacing: '0.12em', fontFamily: 'var(--font-heading)' }}>
             {activeBooking.bookingReference}
           </strong>
+
+          <div style={{ marginTop: '0.75rem' }}>
+            <button
+              type="button"
+              className="badge badge-gold"
+              style={{ cursor: 'pointer', padding: '0.4rem 1rem', fontSize: '0.8rem' }}
+              onClick={handleCopyCode}
+            >
+              {copied ? '✓ Copied to Clipboard!' : '📋 Copy Reference Code'}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Booking Snapshot Breakdown */}
-      <div className="card" style={{ marginBottom: '2rem' }}>
-        <h3 style={{ color: 'var(--accent-cyan)', marginBottom: '1rem' }}>Persisted Historical Snapshot Details</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
-          <div>
+      {/* Persisted Historical Snapshot View */}
+      <div className="card" style={{ marginBottom: '2.5rem' }}>
+        <h3 style={{ color: 'var(--cyan-accent)', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-glass)', paddingBottom: '0.5rem' }}>
+          Immutable Pricing Snapshot (Reconstructable Record)
+        </h3>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', marginBottom: '1.75rem' }}>
+          <div style={{ background: 'rgba(3, 7, 18, 0.5)', padding: '1.25rem', borderRadius: '14px', border: '1px solid var(--border-glass)' }}>
+            <h4 style={{ color: 'var(--brand-gold)', marginBottom: '0.75rem' }}>Itinerary Details</h4>
             <p><strong>Ship:</strong> {activeBooking.cruise?.ship} ({activeBooking.cruise?.cruiseLine})</p>
-            <p><strong>Destination:</strong> {activeBooking.cruise?.destination}</p>
-            <p><strong>Nights:</strong> {activeBooking.cruise?.nights}</p>
+            <p><strong>Destination:</strong> 🌴 {activeBooking.cruise?.destination}</p>
+            <p><strong>Nights:</strong> 🌙 {activeBooking.cruise?.nights}</p>
           </div>
-          <div>
-            <p><strong>Customer:</strong> {activeBooking.customer?.fullName}</p>
+
+          <div style={{ background: 'rgba(3, 7, 18, 0.5)', padding: '1.25rem', borderRadius: '14px', border: '1px solid var(--border-glass)' }}>
+            <h4 style={{ color: 'var(--brand-gold)', marginBottom: '0.75rem' }}>Customer Details</h4>
+            <p><strong>Lead Guest:</strong> {activeBooking.customer?.fullName}</p>
             <p><strong>Email:</strong> {activeBooking.customer?.email}</p>
-            <p><strong>Charged Amount:</strong> <strong style={{ color: 'var(--accent-cyan)' }}>${(activeBooking.grandTotal || activeBooking.summary?.grandTotal || itemized?.grandTotal)?.toFixed(2)}</strong></p>
+            <p><strong>Total Charged:</strong> <strong style={{ color: 'var(--cyan-accent)', fontSize: '1.2rem' }}>${(activeBooking.grandTotal || activeBooking.summary?.grandTotal || itemized?.grandTotal)?.toFixed(2)}</strong></p>
           </div>
         </div>
 
         {itemized && (
           <div>
-            <h4 style={{ color: 'var(--text-secondary)', marginBottom: '0.5rem', fontSize: '0.9rem' }}>Itemized Breakdown at Time of Booking:</h4>
-            <div style={{ background: 'rgba(15, 23, 42, 0.6)', padding: '1rem', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem' }}>
-              <p>• Gross Cruise Fare: ${itemized.grossCruiseFare?.toFixed(2)}</p>
-              <p>• Group Discount ({itemized.groupDiscountPercent}%): -${itemized.groupDiscountAmount?.toFixed(2)}</p>
+            <h4 style={{ color: 'var(--text-sub)', marginBottom: '0.75rem', fontSize: '0.95rem' }}>
+              Historical Financial Snapshot:
+            </h4>
+            <div style={{ background: 'rgba(3, 7, 18, 0.7)', padding: '1.25rem', borderRadius: '14px', fontSize: '0.9rem', lineHeight: 1.8 }}>
+              <p>• Gross Base Fare: ${itemized.grossCruiseFare?.toFixed(2)}</p>
+              <p>• Volume Discount ({itemized.groupDiscountPercent}%): -${itemized.groupDiscountAmount?.toFixed(2)}</p>
               {itemized.promoValidation?.appliedAmount > 0 && (
-                <p>• Promo Code ({itemized.promoValidation.promoCode}): -${itemized.promoValidation.appliedAmount?.toFixed(2)}</p>
+                <p>• Promo Discount ({itemized.promoValidation.promoCode}): -${itemized.promoValidation.appliedAmount?.toFixed(2)}</p>
               )}
-              <p>• Optional Add-ons Total: +${itemized.optionalServicesTotal?.grandServicesTotal?.toFixed(2)}</p>
+              <p>• Optional Add-ons: +${itemized.optionalServicesTotal?.grandServicesTotal?.toFixed(2)}</p>
               <p>• Tax ({itemized.taxRatePercent}%): +${itemized.taxAmount?.toFixed(2)}</p>
-              <p>• <strong>Grand Total: ${itemized.grandTotal?.toFixed(2)}</strong></p>
+              <p style={{ borderTop: '1px solid var(--border-glass)', paddingTop: '0.5rem', marginTop: '0.5rem', fontSize: '1.1rem', color: 'var(--cyan-accent)' }}>
+                <strong>• Final Charged Grand Total: ${itemized.grandTotal?.toFixed(2)}</strong>
+              </p>
             </div>
           </div>
         )}
       </div>
 
       <div style={{ textAlign: 'center' }}>
-        <button className="btn btn-primary" onClick={onReset}>
+        <button className="btn btn-gold" onClick={onReset}>
           + Book Another Cruise
         </button>
       </div>

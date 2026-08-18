@@ -9,6 +9,7 @@ import {
 } from './pricing.service';
 import { promoService } from './promo.service';
 import { generateBookingReference } from '../utils/referenceGenerator';
+import { BookingValidator } from '../validators/booking.validator';
 
 const prisma = new PrismaClient();
 
@@ -78,6 +79,12 @@ export class BookingService {
     quote: ItemizedQuoteResult;
   }> {
     const { cruiseId, passengers, promoCode, customerEmail } = request;
+
+    // Validate passenger age criteria and limits
+    const validation = BookingValidator.validatePassengers(passengers);
+    if (!validation.isValid) {
+      throw new Error(validation.error!);
+    }
 
     const cruise = await prisma.cruise.findUnique({
       where: { id: cruiseId },
@@ -169,6 +176,13 @@ export class BookingService {
    */
   async confirmBooking(request: CreateBookingRequest) {
     const { cruiseId, customer, passengers, promoCode } = request;
+
+    // Validate passenger age criteria and limits
+    const validation = BookingValidator.validatePassengers(passengers);
+    if (!validation.isValid) {
+      throw new Error(validation.error!);
+    }
+
     const emailNormalized = customer.email.trim().toLowerCase();
 
     return await prisma.$transaction(async (tx) => {
@@ -344,13 +358,16 @@ export class BookingService {
         },
       });
 
-      // 10. Create Passenger rows
-      for (const p of passengers) {
+      // 10. Create Passenger rows linked to booking
+      for (let idx = 0; idx < passengers.length; idx++) {
+        const p = passengers[idx];
+        const pb = quote.passengerBreakdown[idx];
+
         await tx.bookingPassenger.create({
           data: {
             bookingId: booking.id,
             age: p.age,
-            fareApplied: (cruise.adultFare * (quote.passengerBreakdown.find((pb) => pb.age === p.age)?.farePercentage || 100)) / 100,
+            fareApplied: pb ? pb.baseFare : cruise.adultFare,
             insurance: !!p.services?.insurance,
             wifi: !!p.services?.wifi,
             shoreExcursion: !!p.services?.shoreExcursion,

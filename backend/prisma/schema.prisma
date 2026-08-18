@@ -1,0 +1,128 @@
+// Prisma Schema for Cruise Booking System
+// Uses SQLite for local database persistence with support for transactions.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Cruise {
+  id           String    @id @default(uuid())
+  cruiseLine   String
+  ship         String
+  destination  String
+  nights       Int
+  adultFare    Float
+  capacityLeft Int
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
+}
+
+model Customer {
+  id          String            @id @default(uuid())
+  fullName    String
+  email       String            @unique
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  bookings    Booking[]
+  redemptions PromoRedemption[]
+}
+
+model PromoCode {
+  id                 String            @id @default(uuid())
+  code               String            @unique
+  type               String            // "PERCENTAGE" or "FIXED"
+  value              Float             // Percentage (e.g. 10) or Fixed dollar (e.g. 150)
+  validFrom          DateTime
+  validTo            DateTime
+  maxUses            Int
+  maxUsesPerCustomer Int
+  minSpend           Float?            // Minimum spend threshold requirement (optional)
+  currentUses        Int               @default(0)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  redemptions        PromoRedemption[]
+}
+
+model PromoRedemption {
+  id          String   @id @default(uuid())
+  promoCodeId String
+  customerId  String
+  bookingId   String   @unique
+  redeemedAt  DateTime @default(now())
+
+  promoCode PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  customer  Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  booking   Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model Booking {
+  id                   String             @id @default(uuid())
+  bookingReference     String             @unique // Unique customer-facing reference code (e.g., CRZ-2026-X89K2P)
+  cruiseId             String
+  customerId           String
+  passengerCount       Int
+  adultCount           Int
+  childCount           Int
+  baseFareTotal        Float
+  groupDiscountPercent Float
+  groupDiscountAmount  Float
+  promoCodeApplied     String?
+  promoDiscountAmount  Float              @default(0.0)
+  optionalServicesTotal Float
+  taxRate              Float              // Tax rate applied at booking time (e.g., 12.0)
+  taxAmount            Float
+  grandTotal           Float
+  // Pricing Snapshot stored as JSON string to guarantee immutability (Req #8 & #10)
+  pricingSnapshot      String
+  createdAt            DateTime           @default(now())
+
+  cruise          Cruise            @relation(fields: [cruiseId], references: [id])
+  customer        Customer          @relation(fields: [customerId], references: [id])
+  passengers      BookingPassenger[]
+  promoRedemption PromoRedemption?
+}
+
+model BookingPassenger {
+  id             String  @id @default(uuid())
+  bookingId      String
+  age            Int
+  fareApplied    Float
+  insurance      Boolean @default(false)
+  wifi           Boolean @default(false)
+  shoreExcursion Boolean @default(false)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+// Database-driven Dynamic Rule Configuration Tables (Requirement #10)
+model AgeBandConfig {
+  id             String @id @default(uuid())
+  minAge         Int
+  maxAge         Int
+  farePercentage Float  // 0% for 0-4, 50% for 5-11, 75% for 12-17, 100% for 18+
+}
+
+model DiscountTierConfig {
+  id              String @id @default(uuid())
+  minPassengers   Int
+  maxPassengers   Int
+  discountPercent Float  // 0% for 1-2, 5% for 3-4, 10% for 5-6
+}
+
+model ServicePricingConfig {
+  id          String @id @default(uuid())
+  serviceName String @unique // "INSURANCE", "WIFI", "SHORE_EXCURSION"
+  price       Float
+  unit        String // "FLAT_PER_PASSENGER", "PER_PASSENGER_PER_NIGHT"
+}
+
+model TaxConfig {
+  id      String @id @default(uuid())
+  taxRate Float  // 12.0 (%)
+}

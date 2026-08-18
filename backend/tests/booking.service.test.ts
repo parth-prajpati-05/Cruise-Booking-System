@@ -8,6 +8,11 @@ describe('Booking Service Transactional Orchestration', () => {
   let mscCruiseId: string;
 
   beforeAll(async () => {
+    // Clean any previous test bookings to ensure idempotent test runs
+    await prisma.bookingPassenger.deleteMany();
+    await prisma.promoRedemption.deleteMany();
+    await prisma.booking.deleteMany();
+
     const wonder = await prisma.cruise.findFirst({
       where: { ship: 'Wonder of the Seas' },
     });
@@ -35,7 +40,7 @@ describe('Booking Service Transactional Orchestration', () => {
     await expect(
       bookingService.confirmBooking({
         cruiseId: mscCruiseId,
-        customer: { fullName: 'Test User', email: 'test.zero@example.com' },
+        customer: { fullName: 'Test User', email: `test.zero.${Date.now()}@example.com` },
         passengers: [{ age: 30 }],
       })
     ).rejects.toThrow('Cruise capacity exceeded');
@@ -44,10 +49,11 @@ describe('Booking Service Transactional Orchestration', () => {
   test('Successfully completes transactional booking, decrements capacity, stores snapshot, and retrieves by reference', async () => {
     const initialCruise = await prisma.cruise.findUnique({ where: { id: wonderCruiseId } });
     const initialCapacity = initialCruise!.capacityLeft;
+    const testEmail = `jane.smith.${Date.now()}@example.com`;
 
     const result = await bookingService.confirmBooking({
       cruiseId: wonderCruiseId,
-      customer: { fullName: 'Jane Smith', email: 'jane.smith@example.com' },
+      customer: { fullName: 'Jane Smith', email: testEmail },
       passengers: [
         { age: 35, services: { insurance: true, wifi: true } },
         { age: 8, services: { shoreExcursion: true } },
@@ -66,7 +72,7 @@ describe('Booking Service Transactional Orchestration', () => {
     // Retrieve booking by reference
     const retrieved = await bookingService.getBookingByReference(result.bookingReference);
     expect(retrieved.bookingReference).toBe(result.bookingReference);
-    expect(retrieved.customer.email).toBe('jane.smith@example.com');
+    expect(retrieved.customer.email).toBe(testEmail);
     expect(retrieved.pricingSnapshot).toBeDefined();
     expect(retrieved.pricingSnapshot.itemizedQuote.grandTotal).toBe(result.breakdown.grandTotal);
   });

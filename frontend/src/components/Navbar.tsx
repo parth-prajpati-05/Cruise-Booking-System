@@ -1,10 +1,15 @@
 import React from 'react';
 
-export const Navbar: React.FC = () => {
+interface NavbarProps {
+  currentView: 'USER' | 'ADMIN';
+  onToggleView: (view: 'USER' | 'ADMIN') => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ currentView, onToggleView }) => {
   return (
     <header className="header">
       <div className="container header-content">
-        <a href="#" className="logo">
+        <a href="#" className="logo" onClick={() => onToggleView('USER')}>
           <div className="logo-icon-bg">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.5 0 2.5 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
@@ -19,8 +24,14 @@ export const Navbar: React.FC = () => {
         </a>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-          <span className="badge badge-gold">✨ Official Booking Portal</span>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-sub)' }}>USD ($)</span>
+          <button
+            className={`btn ${currentView === 'ADMIN' ? 'btn-gold' : 'btn-secondary'}`}
+            style={{ padding: '0.5rem 1.1rem', fontSize: '0.85rem' }}
+            onClick={() => onToggleView(currentView === 'USER' ? 'ADMIN' : 'USER')}
+          >
+            {currentView === 'USER' ? '🛠️ Open Admin Dashboard' : '🚢 Back to Booking Portal'}
+          </button>
+          <span className="badge badge-gold">USD ($)</span>
         </div>
       </div>
     </header>

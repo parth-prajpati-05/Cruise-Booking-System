@@ -115,3 +115,41 @@ export async function fetchBookingByReference(reference: string): Promise<any> {
   if (!data.success) throw new Error(data.error || 'Booking reference not found.');
   return data.data;
 }
+
+/* Admin API Helpers (Stretch Goal) */
+
+export async function fetchAdminConfigRules(): Promise<any> {
+  const res = await fetch(`${API_BASE}/admin/rules`);
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || 'Failed to fetch admin config rules.');
+  return data.data;
+}
+
+export async function updateAdminTaxRate(taxRate: number): Promise<any> {
+  const res = await fetch(`${API_BASE}/admin/rules/tax`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ taxRate }),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || 'Failed to update tax rate.');
+  return data;
+}
+
+export async function updateCruiseCapacity(cruiseId: string, capacityLeft: number): Promise<any> {
+  const res = await fetch(`${API_BASE}/admin/cruises/${cruiseId}/capacity`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ capacityLeft }),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || 'Failed to update cruise capacity.');
+  return data;
+}
+
+export async function fetchAllBookingsAdmin(): Promise<any[]> {
+  const res = await fetch(`${API_BASE}/admin/bookings`);
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || 'Failed to fetch bookings list.');
+  return data.data;
+}

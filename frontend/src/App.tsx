@@ -5,9 +5,11 @@ import { SearchCruises } from './pages/SearchCruises';
 import { BookingForm } from './pages/BookingForm';
 import { QuoteSummary } from './pages/QuoteSummary';
 import { Confirmation } from './pages/Confirmation';
+import { AdminPanel } from './pages/AdminPanel';
 import { CruiseData, CustomerInputData, PassengerInputData, ItemizedQuoteData, requestQuote } from './api/client';
 
 export const App: React.FC = () => {
+  const [viewMode, setViewMode] = useState<'USER' | 'ADMIN'>('USER');
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [selectedCruise, setSelectedCruise] = useState<CruiseData | null>(null);
   const [customer, setCustomer] = useState<CustomerInputData | null>(null);
@@ -69,54 +71,60 @@ export const App: React.FC = () => {
 
   return (
     <div>
-      <Navbar />
+      <Navbar currentView={viewMode} onToggleView={(v) => setViewMode(v)} />
 
       <main className="container">
-        <StepIndicator currentStep={currentStep} />
-
-        {quoteError && (
-          <div className="alert alert-danger">
-            <strong>Quote Error:</strong> {quoteError}
-          </div>
-        )}
-
-        {loadingQuote && (
-          <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
-            <p style={{ color: 'var(--accent-cyan)' }}>Calculating real-time itemized breakdown...</p>
-          </div>
-        )}
-
-        {!loadingQuote && (
+        {viewMode === 'ADMIN' ? (
+          <AdminPanel />
+        ) : (
           <>
-            {currentStep === 1 && (
-              <SearchCruises onSelectCruise={handleSelectCruise} />
+            <StepIndicator currentStep={currentStep} />
+
+            {quoteError && (
+              <div className="alert alert-danger">
+                <strong>Quote Error:</strong> {quoteError}
+              </div>
             )}
 
-            {currentStep === 2 && selectedCruise && (
-              <BookingForm
-                cruise={selectedCruise}
-                onBack={() => setCurrentStep(1)}
-                onSubmit={handleFormSubmit}
-              />
+            {loadingQuote && (
+              <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
+                <p style={{ color: 'var(--cyan-accent)' }}>Calculating real-time itemized breakdown...</p>
+              </div>
             )}
 
-            {currentStep === 3 && selectedCruise && customer && quoteData && (
-              <QuoteSummary
-                cruise={selectedCruise}
-                customer={customer}
-                passengers={passengers}
-                promoCode={promoCode}
-                quote={quoteData}
-                onBack={() => setCurrentStep(2)}
-                onConfirmSuccess={handleConfirmSuccess}
-              />
-            )}
+            {!loadingQuote && (
+              <>
+                {currentStep === 1 && (
+                  <SearchCruises onSelectCruise={handleSelectCruise} />
+                )}
 
-            {currentStep === 4 && confirmedBooking && (
-              <Confirmation
-                bookingData={confirmedBooking}
-                onReset={handleReset}
-              />
+                {currentStep === 2 && selectedCruise && (
+                  <BookingForm
+                    cruise={selectedCruise}
+                    onBack={() => setCurrentStep(1)}
+                    onSubmit={handleFormSubmit}
+                  />
+                )}
+
+                {currentStep === 3 && selectedCruise && customer && quoteData && (
+                  <QuoteSummary
+                    cruise={selectedCruise}
+                    customer={customer}
+                    passengers={passengers}
+                    promoCode={promoCode}
+                    quote={quoteData}
+                    onBack={() => setCurrentStep(2)}
+                    onConfirmSuccess={handleConfirmSuccess}
+                  />
+                )}
+
+                {currentStep === 4 && confirmedBooking && (
+                  <Confirmation
+                    bookingData={confirmedBooking}
+                    onReset={handleReset}
+                  />
+                )}
+              </>
             )}
           </>
         )}

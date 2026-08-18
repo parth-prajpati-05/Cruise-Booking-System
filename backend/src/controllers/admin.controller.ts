@@ -68,7 +68,7 @@ export class AdminController {
    */
   async updateCruiseCapacity(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
+      const id = req.params.id as string;
       const { capacityLeft } = req.body;
 
       if (capacityLeft === undefined || typeof capacityLeft !== 'number' || capacityLeft < 0) {

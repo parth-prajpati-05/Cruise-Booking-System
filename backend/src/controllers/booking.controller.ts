@@ -42,7 +42,7 @@ export class BookingController {
    */
   async getBookingByReference(req: Request, res: Response, next: NextFunction) {
     try {
-      const { reference } = req.params;
+      const reference = req.params.reference as string;
       const booking = await bookingService.getBookingByReference(reference);
 
       res.json({

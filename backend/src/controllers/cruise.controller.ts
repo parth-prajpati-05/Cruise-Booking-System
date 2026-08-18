@@ -16,7 +16,7 @@ export class CruiseController {
 
   async getCruiseById(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
+      const id = req.params.id as string;
       const cruise = await cruiseService.getCruiseById(id);
       res.json({
         success: true,
